@@ -1,7 +1,11 @@
 
 import express from "express"
-import { WebSocketServer } from "ws"
+import { WebSocketServer, WebSocket } from "ws"
 import http from "http"
+
+interface ExtWebSocket extends WebSocket {
+    id?: string;
+}
 
 interface DrawData {
     type : 'draw',
@@ -16,8 +20,14 @@ const app = express();
 const server = http.createServer(app)
 const wss = new WebSocketServer({server})
 
-wss.on("connection",(ws)=>{
-    console.log("user connected",ws.OPEN)
+wss.on("connection",(ws:ExtWebSocket)=>{
+    ws.id = Math.random().toString(36).substring(7);
+    console.log("user connected :",ws.id )
+    ws.send(JSON.stringify({
+        type : 'init',
+        userId : ws.id
+    }))
+
     ws.on("message",(data)=>{
         try {
             const message:DrawData = JSON.parse(data.toString());
@@ -40,7 +50,7 @@ wss.on("connection",(ws)=>{
 
 
     ws.on("close",()=>{
-        console.log("user disconnected")
+        console.log("user ", ws.id ,"disconnected")
     })
 })
 
